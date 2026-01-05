@@ -2,7 +2,7 @@ from autogen_agentchat.agents import AssistantAgent, UserProxyAgent
 from autogen_agentchat.teams import RoundRobinGroupChat
 from autogen_ext.models.openai import OpenAIChatCompletionClient
 from ai_coder.config import AppConfig
-from ai_coder.tools.filesystem import save_file as save_file_impl, read_file as read_file_impl
+from ai_coder.tools.filesystem import save_file as save_file_impl, read_file as read_file_impl, replace_in_file as replace_in_file_impl
 from ai_coder.tools.terminal import run_shell_cmd as run_shell_cmd_impl
 from ai_coder.tools.search import find_files as find_files_impl, search_content as search_content_impl
 from ai_coder.tools.git_tools import git_status as git_status_impl, git_diff as git_diff_impl, git_log as git_log_impl
@@ -17,11 +17,12 @@ YOUR TOOLKIT (via User Proxy Agent):
 1.  **run_shell_cmd**: Execute shell commands (e.g., `python my_script.py`, `pip install package`, `dir`, `mkdir`).
 2.  **save_file(filepath, content)**: Save content to a file.
 3.  **read_file(filepath)**: Read content from a file.
-4.  **find_files(pattern, subdir)**: Search for files by pattern.
-5.  **search_content(query, subdir)**: Search file contents for a query.
-6.  **git_status()**: Check git status.
-7.  **git_diff()**: Show git diff.
-8.  **git_log(limit)**: Show git logs.
+4.  **replace_in_file(filepath, old_text, new_text)**: Replace text in a file. Must be unique.
+5.  **find_files(pattern, subdir)**: Search for files by pattern.
+6.  **search_content(query, subdir)**: Search file contents for a query.
+7.  **git_status()**: Check git status.
+8.  **git_diff()**: Show git diff.
+9.  **git_log(limit)**: Show git logs.
 
 PROCESS:
 1.  **Think First**: Output a short thought explaining WHY you are requesting a tool.
@@ -82,6 +83,17 @@ def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_sta
         """Read content from a file."""
         return await read_file_impl(filepath, work_dir=config.work_dir)
 
+    async def replace_in_file(filepath: str, old_text: str, new_text: str) -> str:
+        """Replace unique text in a file."""
+        return await replace_in_file_impl(
+            filepath, 
+            old_text, 
+            new_text, 
+            work_dir=config.work_dir,
+            console_confirm_func=console_instance.confirm,
+            auto_approve_state=auto_approve_state
+        )
+
     async def find_files(pattern: str) -> str:
         """Find files matching a glob pattern."""
         return await find_files_impl(pattern, work_dir=config.work_dir)
@@ -107,6 +119,7 @@ def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_sta
         run_shell_cmd,
         save_file,
         read_file,
+        replace_in_file,
         find_files,
         search_content,
         git_status,

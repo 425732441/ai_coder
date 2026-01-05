@@ -1,10 +1,12 @@
-import json
 import os
 from dataclasses import dataclass
 from typing import Optional, Dict, Any
+from dotenv import load_dotenv
 
-# Default path relative to project root (assuming run from root)
-DEFAULT_CONFIG_PATH = "autogen_demo/OAI_CONFIG_LIST.json"
+# Load .env file from the package directory
+current_dir = os.path.dirname(os.path.abspath(__file__))
+env_path = os.path.join(current_dir, ".env")
+load_dotenv(env_path)
 
 @dataclass
 class AppConfig:
@@ -12,30 +14,24 @@ class AppConfig:
     api_key: str
     base_url: Optional[str]
     model_info: Dict[str, Any]
-    work_dir: str = "coding" # Add WORK_DIR here
+    work_dir: str = "coding"
 
-def load_config(config_path: str = DEFAULT_CONFIG_PATH) -> Optional[AppConfig]:
-    if not os.path.exists(config_path):
-        return None
-
+def load_config() -> Optional[AppConfig]:
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            config_list = json.load(f)
-            
-        # Priority logic: Mimo > Gemini > First available
-        target_config = next((c for c in config_list if "mimo" in c.get("model", "").lower()), None)
-        if not target_config:
-            target_config = next((c for c in config_list if "gemini" in c.get("model", "").lower()), None)
-        if not target_config and config_list:
-            target_config = config_list[0]
-            
-        if not target_config:
+        model = os.getenv("MODEL_NAME")
+        api_key = os.getenv("API_KEY")
+        base_url = os.getenv("BASE_URL")
+        work_dir = os.getenv("WORK_DIR", "coding")
+
+        if not model or not api_key:
+            print("Error: MODEL_NAME or API_KEY not found in .env")
             return None
 
         return AppConfig(
-            model=target_config.get("model"),
-            api_key=target_config.get("api_key"),
-            base_url=target_config.get("base_url"),
+            model=model,
+            api_key=api_key,
+            base_url=base_url,
+            work_dir=work_dir,
             model_info={
                 "vision": False,
                 "function_calling": True,
