@@ -2,10 +2,10 @@ from autogen_agentchat.agents import AssistantAgent, UserProxyAgent
 from autogen_agentchat.teams import RoundRobinGroupChat
 from autogen_ext.models.openai import OpenAIChatCompletionClient
 from ai_coder.config import AppConfig
-from ai_coder.tools.filesystem import save_file, read_file
-from ai_coder.tools.terminal import run_shell_cmd
-from ai_coder.tools.search import find_files, search_content
-from ai_coder.tools.git_tools import git_status, git_diff, git_log
+from ai_coder.tools.filesystem import save_file as save_file_impl, read_file as read_file_impl
+from ai_coder.tools.terminal import run_shell_cmd as run_shell_cmd_impl
+from ai_coder.tools.search import find_files as find_files_impl, search_content as search_content_impl
+from ai_coder.tools.git_tools import git_status as git_status_impl, git_diff as git_diff_impl, git_log as git_log_impl
 import functools
 from typing import Dict, Callable, Any
 
@@ -59,18 +59,18 @@ def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_sta
     # We use local wrapper functions instead of functools.partial to hide internal arguments 
     # from the LLM's tool schema generation logic (which fails on Callable types).
     
-    async def _run_shell_cmd(command: str) -> str:
+    async def run_shell_cmd(command: str) -> str:
         """Execute a shell command in the coding directory."""
-        return await run_shell_cmd(
+        return await run_shell_cmd_impl(
             command, 
             console_confirm_func=console_instance.confirm, 
             auto_approve_state=auto_approve_state, 
             work_dir=config.work_dir
         )
 
-    async def _save_file(filepath: str, content: str) -> str:
+    async def save_file(filepath: str, content: str) -> str:
         """Save text content to a file."""
-        return await save_file(
+        return await save_file_impl(
             filepath, 
             content, 
             work_dir=config.work_dir,
@@ -78,40 +78,40 @@ def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_sta
             auto_approve_state=auto_approve_state
         )
 
-    async def _read_file(filepath: str) -> str:
+    async def read_file(filepath: str) -> str:
         """Read content from a file."""
-        return await read_file(filepath, work_dir=config.work_dir)
+        return await read_file_impl(filepath, work_dir=config.work_dir)
 
-    async def _find_files(pattern: str) -> str:
+    async def find_files(pattern: str) -> str:
         """Find files matching a glob pattern."""
-        return await find_files(pattern, work_dir=config.work_dir)
+        return await find_files_impl(pattern, work_dir=config.work_dir)
 
-    async def _search_content(query: str) -> str:
+    async def search_content(query: str) -> str:
         """Search for text/regex in files."""
-        return await search_content(query, work_dir=config.work_dir)
+        return await search_content_impl(query, work_dir=config.work_dir)
 
-    async def _git_status() -> str:
+    async def git_status() -> str:
         """Check git status."""
-        return await git_status(work_dir=config.work_dir)
+        return await git_status_impl(work_dir=config.work_dir)
 
-    async def _git_diff() -> str:
+    async def git_diff() -> str:
         """Show git diff."""
-        return await git_diff(work_dir=config.work_dir)
+        return await git_diff_impl(work_dir=config.work_dir)
 
-    async def _git_log(limit: int = 10) -> str:
+    async def git_log(limit: int = 10) -> str:
         """Show git commit logs."""
-        return await git_log(limit=limit, work_dir=config.work_dir)
+        return await git_log_impl(limit=limit, work_dir=config.work_dir)
 
     # Create tool list
     endpoint_tools = [
-        _run_shell_cmd,
-        _save_file,
-        _read_file,
-        _find_files,
-        _search_content,
-        _git_status,
-        _git_diff,
-        _git_log
+        run_shell_cmd,
+        save_file,
+        read_file,
+        find_files,
+        search_content,
+        git_status,
+        git_diff,
+        git_log
     ]
 
     # The Engineer Agent (LLM)
