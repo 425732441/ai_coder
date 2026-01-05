@@ -1,19 +1,19 @@
-from autogen_agentchat.agents import AssistantAgent, UserProxyAgent
-from autogen_agentchat.teams import RoundRobinGroupChat
+from autogen_agentchat.agents import AssistantAgent
 from autogen_ext.models.openai import OpenAIChatCompletionClient
+from autogen_agentchat.messages import TextMessage, ToolCallRequestEvent
 from ai_coder.config import AppConfig
 from ai_coder.tools.filesystem import save_file as save_file_impl, read_file as read_file_impl, replace_in_file as replace_in_file_impl
 from ai_coder.tools.terminal import run_shell_cmd as run_shell_cmd_impl
 from ai_coder.tools.search import find_files as find_files_impl, search_content as search_content_impl
 from ai_coder.tools.git_tools import git_status as git_status_impl, git_diff as git_diff_impl, git_log as git_log_impl
 import functools
-from typing import Dict, Callable, Any
+from typing import Dict, Callable, Any, Optional, Sequence
+import asyncio
 
 ASSISTANT_SYSTEM_PROMPT = """You are an autonomous AI Software Engineer.
 Your goal is to complete user requests robustly and autonomously.
-You operate by requesting tools from the User Proxy Agent (who has access to the terminal and filesystem).
 
-YOUR TOOLKIT (via User Proxy Agent):
+YOUR TOOLKIT:
 1.  **run_shell_cmd**: Execute shell commands (e.g., `python my_script.py`, `pip install package`, `dir`, `mkdir`).
 2.  **save_file(filepath, content)**: Save content to a file.
 3.  **read_file(filepath)**: Read content from a file.
@@ -26,13 +26,12 @@ YOUR TOOLKIT (via User Proxy Agent):
 
 PROCESS:
 1.  **Think First**: Output a short thought explaining WHY you are requesting a tool.
-2.  **Request Tool**: Ask the User Proxy Agent to execute a tool.
+2.  **Use Tools**: Call the appropriate tool(s) to progress the task.
 3.  **Analyze Result**: Review the tool's output.
 4.  **Self-Correct**: If errors occur, re-think, propose new actions, or fix code.
 5.  **Explore**: If you lack information, use search tools.
 
 IMPORTANT:
--   Do NOT directly execute shell commands. Request them from the User Proxy Agent.
 -   Be concise in your text responses, let the code speak.
 -   Continue this cycle until the task is complete and verified.
 """
@@ -48,7 +47,7 @@ You will ask for user confirmation for sensitive operations like `run_shell_cmd`
 """
 
 
-def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_state: Dict[str, bool]) -> RoundRobinGroupChat:
+def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_state: Dict[str, bool], process_registry: Dict) -> AssistantAgent:
     model_client = OpenAIChatCompletionClient(
         model=config.model,
         api_key=config.api_key,
@@ -66,7 +65,8 @@ def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_sta
             command, 
             console_confirm_func=console_instance.confirm, 
             auto_approve_state=auto_approve_state, 
-            work_dir=config.work_dir
+            work_dir=config.work_dir,
+            process_registry=process_registry
         )
 
     async def save_file(filepath: str, content: str) -> str:
@@ -137,13 +137,4 @@ def create_agent_team(config: AppConfig, console_instance: Any, auto_approve_sta
         tools=endpoint_tools,
     )
 
-    # The User Proxy Agent (represents the human and executes tools)
-    user_proxy_agent = UserProxyAgent(
-        name="User_Proxy",
-    )
-
-    # Create a team (group chat) to enable conversation between agents
-    group_chat = RoundRobinGroupChat(
-        participants=[engineer_agent, user_proxy_agent],
-    )
-    return group_chat
+    return engineer_agent

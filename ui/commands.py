@@ -29,7 +29,7 @@ def build_tree(path: Path, tree: Tree, depth: int, max_depth: int):
             # Add file leaf
             tree.add(f"[green]{p.name}[/green]")
 
-async def handle_slash_command(command: str, console: AppConsole, agent, auto_approve_state: dict) -> bool:
+async def handle_slash_command(command: str, console: AppConsole, agent, auto_approve_state: dict, process_registry: dict) -> bool:
     """
     Handles commands starting with /. 
     Returns True if the command was handled internally.
@@ -48,8 +48,61 @@ async def handle_slash_command(command: str, console: AppConsole, agent, auto_ap
 - `/diff`: Show git diff
 - `/files`: List files in 'coding' directory (Tree view)
 - `/auth [shell|file] [on|off]`: Manage auto-approval settings
+- `/ps`: List background processes
+- `/kill <pid>`: Terminate a background process
 - `exit` / `quit`: Exit the application
         """, title="Help")
+        return True
+
+    elif base_cmd == "/ps":
+        if not process_registry:
+            console.print_system("No background processes running.")
+            return True
+        
+        # Check and clean up completed processes
+        to_remove = []
+        for pid, info in process_registry.items():
+            if info['process'].returncode is not None:
+                to_remove.append(pid)
+        
+        for pid in to_remove:
+            del process_registry[pid]
+        
+        if not process_registry:
+            console.print_system("No background processes running.")
+            return True
+            
+        output = "### Background Processes\n\n"
+        for pid, info in process_registry.items():
+            status = "Running" if info['process'].returncode is None else f"Exited ({info['process'].returncode})"
+            output += f"- **PID {pid}**: {status}\n  - Command: `{info['command']}`\n"
+        console.print_markdown(output, title="Process List")
+        return True
+
+    elif base_cmd == "/kill":
+        if len(cmd_parts) < 2:
+            console.print_error("Usage: /kill <pid>")
+            return True
+        
+        try:
+            pid = int(cmd_parts[1])
+            if pid not in process_registry:
+                console.print_error(f"Process {pid} not found. Use /ps to list processes.")
+                return True
+            
+            process_info = process_registry[pid]
+            process_info['process'].terminate()
+            try:
+                await asyncio.wait_for(process_info['process'].wait(), timeout=3)
+            except asyncio.TimeoutError:
+                process_info['process'].kill()
+            
+            del process_registry[pid]
+            console.print_system(f"Process {pid} terminated successfully.")
+        except ValueError:
+            console.print_error("Invalid PID. Must be a number.")
+        except Exception as e:
+            console.print_error(f"Error terminating process: {e}")
         return True
 
     elif base_cmd == "/auth":

@@ -31,8 +31,11 @@ async def main():
     console.print_system("Type 'exit' to quit or '/help' for commands.\n")
 
     # Create Agent Team
-    auto_approve_state = {'shell': False, 'file': False} 
-    agent_team = create_agent_team(config, console, auto_approve_state)
+    auto_approve_state = {'shell': False, 'file': False}
+    
+    # Process Registry for background commands
+    process_registry = {}
+    agent_team = create_agent_team(config, console, auto_approve_state, process_registry)
 
     # Main Loop
     while True:
@@ -50,7 +53,7 @@ async def main():
         console.rule()
         
         # Handle Slash Commands
-        if await handle_slash_command(user_input, console, agent_team, auto_approve_state):
+        if await handle_slash_command(user_input, console, agent_team, auto_approve_state, process_registry):
             console.rule()
             continue
 
