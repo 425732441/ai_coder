@@ -21,6 +21,7 @@ An intelligent coding assistant powered by Large Language Models (LLMs) with aut
 - **🔍 Smart Context**: Automatically inject file contents using `@filename` syntax.
 - **📊 Git Integration**: In-turn access to status, diffs, and commit history.
 - **🔒 Security Controls**: Mandatory user confirmation for sensitive operations (y/n/a).
+- **📝 Code Diff Display**: View unified diffs of file changes before confirming (y/n/a).
 - **⚡ Process Management**: Background task tracking, listing (`/ps`), and termination (`/kill`).
 
 ### User Experience

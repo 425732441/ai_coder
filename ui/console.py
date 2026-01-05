@@ -43,7 +43,7 @@ class AppConsole:
             return input()
 
     # --- NEW: Confirmation method ---
-    async def confirm(self, prompt_text: str) -> Optional[str]: # Returns 'y', 'n', 'a' or None for error
+    async def confirm(self, prompt_text: str, diff: Optional[str] = None) -> Optional[str]: # Returns 'y', 'n', 'a' or None for error
         """
         Prompts the user for confirmation.
         Returns 'y' (yes), 'n' (no), 'a' (always allow this type of tool).
@@ -52,6 +52,14 @@ class AppConsole:
         if not self.input_session.interactive:
             self.print_warning("Cannot confirm in non-interactive mode. Assuming 'n' for safety.")
             return 'n' # Default to deny for safety in non-interactive
+
+        # Display Diff if provided
+        if diff:
+            self.console.print(Panel(
+                Syntax(diff, "diff", theme="monokai", word_wrap=True, line_numbers=True),
+                title="[bold cyan]Pending Changes[/bold cyan]",
+                border_style="cyan"
+            ))
 
         # Improved Prompt UI
         self.console.print(Panel(
